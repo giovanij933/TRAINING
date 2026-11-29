@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-welzEB/JRPGC2TGV9lUOzqmkTgUGlrQ50sEvf3oZS1E='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-ns/VTBSbZgotgYpo8MWcK7FUQzCzv2HvOs6fOwIvWt4='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -907,14 +907,15 @@ function rot(L){
 // A full set is more stretches than a cooldown's two: a rest day with a stretch or two, or a late workout's cooldown
 // logged past midnight, doesn't place (it would send the cycle back to PUSH). Nothing logged starts at PUSH; missed
 // calendar days don't matter.
+// the day of the cycle one day's entries place in (null: none)
+function placeOf(E){
+  // distinct exercises per group, not entries: a stretch held 28 s then 31 s (or a top set plus back-offs) is two entries
+  const c={};E.forEach(e=>{const g=grp(e),x=c[g]??=[new Set(),0];x[0].add(exk(e.ex));x[1]=Math.max(x[1],e.at)});
+  return PPL.filter(g=>c[g]).sort((a,b)=>c[b][0].size-c[a][0].size||c[b][1]-c[a][1])[0]||(c.CARDIO?(c.MOBILITY?.[0].size>SLOTS.CARDIO[1][2]?'STRETCH':'CARDIO'):c.MOBILITY?.[0].size>SLOTS.CARDIO[1][2]&&!c.OTHER?'STRETCH':null);
+}
 function nextDay(L=S.log){
   const by={};L.forEach(e=>(by[ymd(new Date(e.at))]??=[]).push(e));
-  for(const d of Object.keys(by).sort().reverse()){
-    // distinct exercises per group, not entries: a stretch held 28 s then 31 s (or a top set plus back-offs) is two entries
-    const c={};by[d].forEach(e=>{const g=grp(e),x=c[g]??=[new Set(),0];x[0].add(exk(e.ex));x[1]=Math.max(x[1],e.at)});
-    const g=PPL.filter(g=>c[g]).sort((a,b)=>c[b][0].size-c[a][0].size||c[b][1]-c[a][1])[0]||(c.CARDIO?(c.MOBILITY?.[0].size>SLOTS.CARDIO[1][2]?'STRETCH':'CARDIO'):c.MOBILITY?.[0].size>SLOTS.CARDIO[1][2]&&!c.OTHER?'STRETCH':null);
-    if(g)return {day:DAYS[(DAYS.indexOf(g)+1)%DAYS.length],after:g,on:d};
-  }
+  for(const d of Object.keys(by).sort().reverse()){const g=placeOf(by[d]);if(g)return {day:DAYS[(DAYS.indexOf(g)+1)%DAYS.length],after:g,on:d}}
   return {day:'PUSH'};
 }
 function plan(D){
@@ -1149,6 +1150,40 @@ function finishView(){
     const at=R.start;clearRun();save();dlg.close();setMonth(at);render();toast(`Logged ${E.length} entr${E.length===1?'y':'ies'}`);
     setTimeout(()=>window.UI?.bloom?.(),350);   // a workout saved (UI.bloom, ARCHITECTURE.md 2m)
   });
+}
+/* ---------- today's workout, like last time (REWIRE's Workout "+ Done" opens it: act 'asplanned') ----------
+   Today's day of the cycle (nextDay: the one START would begin) done the way you did it last time: the exercises and
+   numbers of the last day that placed in it (sets x reps @ load, cardio's distance and time, a hold's seconds). Log it
+   saves them as entries now, the way a finished session does, so this page, REWIRE's Workout and TODAY all count it.
+   (START's plan rotates to the exercises done least recently, often new ones with no numbers yet, so the last day of
+   the kind is what can be repeated.) That day never done yet: nothing to repeat, Start it. Trained today already: it
+   says so and logs nothing, so a workout is never counted twice. A workout under way goes back to it. */
+function asPlanned(){
+  if(R)return draw();
+  const td=ymd(new Date()),T=S.log.filter(e=>ymd(new Date(e.at))===td&&e.type!=='S');
+  const fmt=e=>e.type==='C'?`${n1(e.dist)} ${S.du} in ${fm(e.mins)}`:`${e.sets}×${e.reps}${e.type==='W'?` @ ${n1(e.load)} ${S.wu}`:e.type==='S'?'s':''}`;
+  if(T.length){
+    dlg.innerHTML=`<form id="ap"><h3>Already trained today</h3><p class="dim">${esc(brief([...new Set(T.map(e=>e.ex))]))}. It counts in REWIRE and TODAY already.</p>
+    <div class="fa2"><button type="button" data-a="x">Close</button><button type="button" class="pri" id="apt">See today</button></div></form>`;
+    $('#apt').onclick=()=>{dlg.close();doAct('today')};sheet();dlg.showModal();return;
+  }
+  const D=nextDay().day,by={};S.log.forEach(e=>(by[ymd(new Date(e.at))]??=[]).push(e));
+  const on=Object.keys(by).sort().reverse().find(d=>placeOf(by[d])===D),E=on?[...by[on]].sort((a,b)=>a.at-b.at):[];
+  const X=[...new Set(E.map(e=>e.ex))].map(ex=>[ex,E.filter(e=>e.ex===ex)]);
+  dlg.innerHTML=`<form id="ap"><h3>${DN(D)} day${on?` · like ${dlabel(on)}`:''}</h3>
+  <p class="dim">${on?`Your last ${DN(D)} day again, logged now: the same exercises and numbers. Did something different? Start it instead, or add entries yourself.`:`No ${DN(D)} day logged yet, so there’s nothing to repeat. Start the workout to log it.`}</p>
+  ${X.length?`<div class="plan">${X.map(([ex,L])=>`<div class="prw"><div><b>${esc(ex)}</b><small>${esc(L.map(fmt).join(' · '))}</small></div></div>`).join('')}</div>`:''}
+  <div class="fa2"><button type="button" data-a="x">Cancel</button><button type="button"${on?'':' class="pri"'} id="aps">${on?'Start instead':'Start workout'}</button>${on?`<button class="pri">Log it</button>`:''}</div></form>`;
+  $('#aps').onclick=()=>{dlg.close();startForm()};
+  $('#ap').addEventListener('submit',ev=>{
+    ev.preventDefault();if(!E.length)return;
+    // the session ends now: its entries in their order, as far apart as they were (at most 10 minutes)
+    const gap=E.map((e,i)=>i?Math.min(10*6e4,Math.max(6e4,e.at-E[i-1].at)):0),tot=gap.reduce((a,g)=>a+g,0);let t=Date.now()-tot;
+    E.forEach((e,i)=>{t+=gap[i];S.log.push({id:uid(),at:t,ex:e.ex,type:e.type,sets:e.sets,reps:e.reps,load:e.load,dist:e.dist||0,mins:e.mins||0,rpe:null,note:''})});
+    save();dlg.close();setMonth(Date.now());render();toast(`${DN(D)} day logged · ${X.length} exercise${X.length===1?'':'s'}`);
+    setTimeout(()=>window.UI?.bloom?.(),350);
+  });
+  sheet();dlg.showModal();
 }
 function noteForm(day){
   dlg.innerHTML=`<form id="nf"><h3>Notes · ${dlabel(day)}</h3><textarea name="n" rows="10" placeholder="Sleep. Energy. What moved well. What to change.">${esc(S.notes[day]||'')}</textarea>
@@ -1426,7 +1461,7 @@ function weekRev(){
 const ACT={
   week:()=>weekRev(),
   set:()=>settingsForm(),sync:()=>{dlg.close();document.getElementById('isx-sync')?.click()},
-  add:()=>entryForm(),go:()=>R?(AWAY=false,draw()):startForm(),imp:()=>$('#file').click(),x:()=>dlg.close(),sample,csv:exportCSV,
+  add:()=>entryForm(),go:()=>R?(AWAY=false,draw()):startForm(),asplanned:()=>asPlanned(),imp:()=>$('#file').click(),x:()=>dlg.close(),sample,csv:exportCSV,
   note:()=>noteForm(U.range in RANGES?ymd(new Date()):U.range),
   review:()=>reviewForm(rvDefault()),rvgo:v=>v&&reviewForm(v),rvnote:v=>{dlg.classList.remove('rvd');noteForm(v)},
   rvcopy:()=>{const t=reviewText();(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('Review copied'),()=>toast('Copy failed — select the text instead'))},
@@ -1481,7 +1516,7 @@ addEventListener('storage',e=>{if(e.key===KEY){S=load();render();UI.replan()}els
 // another ISIONXXX app can send you straight to an action here (REWIRE's LOG buttons): #do=<action> or a message
 // 'today' (from TODAY's rings and timeline): drop any card filters and show just today, as a chip you can clear
 // a workout in progress stays on screen: any other action would replace its sheet while its timers kept running
-function doAct(a){if(!/^\w+$/.test(a||''))return;if(a==='today'){U.x={};U.range=ymd(new Date());setMonth(Date.now());U.page=0;render();return}if(R)return draw();const b=document.querySelector(`[data-a="${a}"],[data-act="${a}"]`);if(b)b.click()}
+function doAct(a){if(!/^\w+$/.test(a||''))return;if(a==='asplanned')return asPlanned();if(a==='today'){U.x={};U.range=ymd(new Date());setMonth(Date.now());U.page=0;render();return}if(R)return draw();const b=document.querySelector(`[data-a="${a}"],[data-act="${a}"]`);if(b)b.click()}
 // TODAY's Settings › Sample data (ISIONXXX ARCHITECTURE.md 2w): TODAY has asked already, so the sample loads without asking
 // again, then this app says so (TODAY redraws once every app has)
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.isx==='do')doAct(e.data.act);
