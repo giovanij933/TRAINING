@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-ns/VTBSbZgotgYpo8MWcK7FUQzCzv2HvOs6fOwIvWt4='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-EXBwfOtDMaQLFQT679tBiT/2KATwziy+JFQnXDnVIyE='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -86,7 +86,7 @@ button:hover,select:hover{border-color:var(--accent);color:var(--accent-text)}
 .eqs{display:flex;gap:22px;flex-wrap:wrap}
 .eqs div{display:flex;flex-direction:column;gap:2px}
 .chart{display:block;width:100%;height:160px}
-.cap{font-size:10.5px;color:var(--dim);margin-top:6px;letter-spacing:.04em}
+.cap{font-size:11px;color:var(--dim);margin-top:6px;letter-spacing:.04em}
 .chart *{vector-effect:non-scaling-stroke}
 .chart .ln{fill:none;stroke-width:1.5}
 .chart .z{stroke:var(--line2);stroke-dasharray:4 4}
@@ -505,12 +505,9 @@ function stats(T){
 
 /* ---------- svg ---------- */
 const ARC='M60 10a50 50 0 1 1 0 100a50 50 0 1 1 0-100', ND='<div class="nd">No data</div>';
-// a segment can carry a cross-filter (f = 'key:value'): click it to filter, and it stays bright while the others dim
-function gauge(segs,label){
-  let off=0;
-  const arcs=segs.map(([v,c,f,t])=>{const a=`<path class="${c}${f?' pick'+(xoff(f)?' off':''):''}" d="${ARC}" pathLength="100" stroke-dasharray="${(v*100).toFixed(2)} 100" stroke-dashoffset="${(-off*100).toFixed(2)}"${f?` data-a="xf" data-v="${esc(f)}"`:''}>${t?`<title>${esc(t)}</title>`:''}</path>`;off+=v;return a}).join('');
-  return `<svg class="gauge" viewBox="0 0 120 120"><path class="s0" d="${ARC}"/>${arcs}<text x="60" y="68" text-anchor="middle"${String(label).length>6?' class="sm"':''}>${label}</text></svg>`;
-}
+// the ring: UI.gauge (ui.js); a segment can carry a cross-filter (f = 'key:value'): click it to filter, and it stays
+// bright while the others dim
+function gauge(segs,label,cap){return UI.gauge(segs,label,{off:xoff,cap})}
 /* bodyweight and recovery, from ISIONXXX's morning check-in (logged on TODAY; read-only here) */
 const CQ=['','Poor','Restless','OK','Good','Great'],CE=['','Drained','Low','Steady','Good','Charged'];
 function checkins(){return UI.checkins().log}   // a bad row is skipped, not fatal
@@ -708,26 +705,30 @@ function render(){
   $('[data-f=ex]').innerHTML='<option value="all">All exercises</option>'+Object.keys(names).sort().map(k=>`<option value="${esc(k)}"${k===U.ex?' selected':''}>${esc(names[k])}</option>`).join('');
   $('[data-f=range]').innerHTML=Object.entries(RANGES).map(([k,v])=>`<option value="${k}"${k===U.range?' selected':''}>${v}</option>`).join('')+(U.range in RANGES?'':`<option value="${U.range}" selected>${dlabel(U.range)}</option>`);
   $('[data-f=stat]').value=U.stat;xfBar(names);
-  $('#scope').textContent=`Statistics for ${U.ex==='all'?'All Exercises':names[U.ex]} — ${RANGES[U.range]||dlabel(U.range)}`+(nd?` · ${dlabel(s.dk[0])} → ${dlabel(s.dk[nd-1])}`:'');
+  // under the filters, only what they don't show: the dates the numbers cover ("Statistics for All Practices — All
+  // time" repeated the two filters right above it)
+  $('#scope').textContent=nd?(nd>1?`${dlabel(s.dk[0])} → ${dlabel(s.dk[nd-1])}`:dlabel(s.dk[0])):RANGES[U.range]?'Nothing in this range':dlabel(U.range);
   const [wkThis,wkLast]=[tk.wkKeys[7],tk.wkKeys[6]];
   const vd=tk.lastVol?(tk.wkVol-tk.lastVol)/tk.lastVol*100:null;
   const push=t.G.PUSH?.sets||0,pull=t.G.PULL?.sets||0,lift=push+pull+(t.G.LEGS?.sets||0);
 
   // Up next, the session Start would begin, right under Today: the same card in every app (UI.upNext)
   UI.paint($('#top'),heroToday()+UI.upNext({app:'training'}),{now:true});
-  UI.paint($('#app'),`${S.log.length?'':`<div class="card empty"><p class="h">Nothing logged</p><p class="dim">Start a push, pull, legs or cardio workout, log an entry, import a CSV, or load a sample year to see how it reads.</p><button class="pri" data-a="go">&#9654; Start</button> <button data-a="add">+ Log</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`}
+  UI.firstRun(!S.log.length);
+  // nothing in it yet: the welcome card alone, not a page of zeros under filters (UI.firstRun)
+  UI.paint($('#app'),!S.log.length?`<div class="card empty"><p class="h">Nothing logged</p><p class="dim">Start a push, pull, legs or cardio workout, log an entry, import a CSV, or load a sample year to see how it reads.</p><button class="pri" data-a="go">&#9654; Start</button> <button data-a="add">+ Log</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`:`
 <section class="g g4">
  <div class="card"><p class="h">Workouts</p><div class="k">This week</div><div class="big ${tk.wkDays>=S.goal?'pos':''}">${tk.wkDays} / ${S.goal}</div>
-  ${gauge([[Math.min(1,tk.wkDays/S.goal),'sg','',`This week: ${tk.wkDays} of ${S.goal} workouts`]],pct(tk.wkDays,S.goal))}
+  ${gauge([[Math.min(1,tk.wkDays/S.goal),'sg','',`This week: ${tk.wkDays} of ${S.goal} workouts`]],pct(tk.wkDays,S.goal),'week goal')}
   ${lg('bgp','This week',tk.wkDays,'',`week:${wkThis}`)}${lg('bgd','Last week',tk.lastDays,'',`week:${wkLast}`)}${lg('bgd','Week streak',tk.streak+' wk')}</div>
  <div class="card"><p class="h">Volume</p><div class="k">Weight × reps, this week</div><div class="big">${n0(tk.wkVol)} ${S.wu}</div>
-  ${gauge([[tk.lastVol?Math.min(1,tk.wkVol/tk.lastVol):0,'sg','',`This week vs last: ${vd==null?'—':pc(vd,1)}`]],vd==null?'—':pc(vd,1))}
-  ${lg('bgp','This week',n0(tk.wkVol),'',`week:${wkThis}`)}${lg('bgd','Last week',n0(tk.lastVol),'',`week:${wkLast}`)}${lg('bgd','Sets in range',s.sets)}</div>
+  ${gauge([[tk.lastVol?Math.min(1,tk.wkVol/tk.lastVol):0,'sg','',`This week: ${tk.lastVol?pct(tk.wkVol,tk.lastVol):'—'} of last week's volume`]],tk.lastVol?pct(tk.wkVol,tk.lastVol):'—','of last week')}
+  ${lg('bgp','This week',n0(tk.wkVol),'',`week:${wkThis}`)}${lg('bgd','Last week',n0(tk.lastVol),'',`week:${wkLast}`)}${lg('bgd','Change',vd==null?'—':(vd>0?'↑ ':vd<0?'↓ ':'')+pc(Math.abs(vd),1).replace(/^[+-]/,''))}</div>
  <div class="card"><p class="h">Personal records</p><div class="k">In range</div><div class="big ${sp.prs?'pos':''}">${sp.prs}</div>
-  ${gauge([[np?sp.w/np:0,'sg','stat:up',`Progressing: ${sp.w}`],[np?sp.be/np:0,'sd','stat:hold',`Holding: ${sp.be}`],[np?sp.l/np:0,'sr','stat:down',`Regressing: ${sp.l}`]],np?Math.round(sp.wr)+'%':'—')}
+  ${gauge([[np?sp.w/np:0,'sg','stat:up',`Progressing: ${sp.w}`],[np?sp.be/np:0,'sd','stat:hold',`Holding: ${sp.be}`],[np?sp.l/np:0,'sr','stat:down',`Regressing: ${sp.l}`]],np?Math.round(sp.wr)+'%':'—','progressing')}
   ${lg('bgp','Progressing',sp.w,pct(sp.w,np),'stat:up')}${lg('bgm','Holding',sp.be,pct(sp.be,np),'stat:hold')}${lg('bgn','Regressing',sp.l,pct(sp.l,np),'stat:down')}</div>
  <div class="card"><p class="h">Cardio</p><div class="k">Distance in range</div><div class="big">${n1(t.cd)} ${S.du}</div>
-  ${gauge([[Math.min(1,tk.cw/150),'sg','',`This week: ${Math.round(tk.cw)} of 150 min`]],pct(tk.cw,150))}
+  ${gauge([[Math.min(1,tk.cw/150),'sg','',`This week: ${Math.round(tk.cw)} of 150 min`]],pct(tk.cw,150),'week goal')}
   ${lg('bgp','This week',Math.round(tk.cw)+' / 150 min','',`week:${wkThis}`)}${lg('bgd','Average pace',pace(t.pace))}${lg('bgd','Sessions',t.cn,'','grp:CARDIO')}</div>
 </section>
 ${bodyHTML(t)}
