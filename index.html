@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-8qHwfK7g3hFul5J+9IsZX0CImNE8iqPuw3Ou73TIzQA='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-r6vSUEDONZJ2sOoMNkOhc84Kp8IdzLBHObNXjHPwoSM='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -705,14 +705,18 @@ function render(){
   $('[data-f=ex]').innerHTML='<option value="all">All exercises</option>'+Object.keys(names).sort().map(k=>`<option value="${esc(k)}"${k===U.ex?' selected':''}>${esc(names[k])}</option>`).join('');
   $('[data-f=range]').innerHTML=Object.entries(RANGES).map(([k,v])=>`<option value="${k}"${k===U.range?' selected':''}>${v}</option>`).join('')+(U.range in RANGES?'':`<option value="${U.range}" selected>${dlabel(U.range)}</option>`);
   $('[data-f=stat]').value=U.stat;xfBar(names);
-  $('#scope').textContent=`Statistics for ${U.ex==='all'?'All Exercises':names[U.ex]} — ${RANGES[U.range]||dlabel(U.range)}`+(nd?` · ${dlabel(s.dk[0])} → ${dlabel(s.dk[nd-1])}`:'');
+  // under the filters, only what they don't show: the dates the numbers cover ("Statistics for All Practices — All
+  // time" repeated the two filters right above it)
+  $('#scope').textContent=nd?(nd>1?`${dlabel(s.dk[0])} → ${dlabel(s.dk[nd-1])}`:dlabel(s.dk[0])):RANGES[U.range]?'Nothing in this range':dlabel(U.range);
   const [wkThis,wkLast]=[tk.wkKeys[7],tk.wkKeys[6]];
   const vd=tk.lastVol?(tk.wkVol-tk.lastVol)/tk.lastVol*100:null;
   const push=t.G.PUSH?.sets||0,pull=t.G.PULL?.sets||0,lift=push+pull+(t.G.LEGS?.sets||0);
 
   // Up next, the session Start would begin, right under Today: the same card in every app (UI.upNext)
   UI.paint($('#top'),heroToday()+UI.upNext({app:'training'}),{now:true});
-  UI.paint($('#app'),`${S.log.length?'':`<div class="card empty"><p class="h">Nothing logged</p><p class="dim">Start a push, pull, legs or cardio workout, log an entry, import a CSV, or load a sample year to see how it reads.</p><button class="pri" data-a="go">&#9654; Start</button> <button data-a="add">+ Log</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`}
+  UI.firstRun(!S.log.length);
+  // nothing in it yet: the welcome card alone, not a page of zeros under filters (UI.firstRun)
+  UI.paint($('#app'),!S.log.length?`<div class="card empty"><p class="h">Nothing logged</p><p class="dim">Start a push, pull, legs or cardio workout, log an entry, import a CSV, or load a sample year to see how it reads.</p><button class="pri" data-a="go">&#9654; Start</button> <button data-a="add">+ Log</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`:`
 <section class="g g4">
  <div class="card"><p class="h">Workouts</p><div class="k">This week</div><div class="big ${tk.wkDays>=S.goal?'pos':''}">${tk.wkDays} / ${S.goal}</div>
   ${gauge([[Math.min(1,tk.wkDays/S.goal),'sg','',`This week: ${tk.wkDays} of ${S.goal} workouts`]],pct(tk.wkDays,S.goal))}
