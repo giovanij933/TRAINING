@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-lLooe4XHN8qZFIj47zHltc90BFvJSzTtGUeqExLIGG8='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-WcII2OHlNqmuSOUhrOgFQdEw+k8H/bsSSLgt/DQqERM='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -672,8 +672,10 @@ function train(T,all=view(false)){
 }
 const hbar=(label,val,f,c='bga',x)=>`<div class="hr${x?' pick'+(xon(x)?' on':xoff(x)?' off':''):''}"${x?xa(x):''}><div class="ev"><span>${label}</span><b>${val}</b></div><div class="hb"><i class="${c}" style="width:${(Math.min(1,f||0)*100).toFixed(1)}%"></i></div></div>`;
 // chart columns → their day (Daily volume, Strength trend) or their week (Weekly volume, Workouts per week)
-const dayAt=(dk,vals,fmt)=>(i0,i1)=>{const a=dk[i0],b=dk[i1-1],one=i1-i0===1;
-  return{a:one?`data-a="day" data-v="${a}"`:'',title:one?`${dlabel(a)}: ${fmt(vals[i0])} — click to show this day`:`${dlabel(a)} – ${dlabel(b)}`,off:/^\d{4}-/.test(U.range)&&one&&a!==U.range}};
+// a column that stands for several days (a long range) says the average it draws, as its caption does ("Each bar averages 4 days")
+const avgOf=(v,i0,i1)=>{const s=v.slice(i0,i1);return s.reduce((a,x)=>a+(+x||0),0)/(s.length||1)};
+const dayAt=(dk,vals,fmt,span=(i0,i1)=>`avg ${fmt(avgOf(vals,i0,i1))}`)=>(i0,i1)=>{const a=dk[i0],b=dk[i1-1],one=i1-i0===1;
+  return{a:one?`data-a="day" data-v="${a}"`:'',title:one?`${dlabel(a)}: ${fmt(vals[i0])} — click to show this day`:`${dlabel(a)} – ${dlabel(b)}: ${span(i0,i1)}`,off:/^\d{4}-/.test(U.range)&&one&&a!==U.range}};
 const weekAt=(wk,vals,fmt)=>i=>({a:`data-a="xf" data-v="week:${wk[i]}"`,title:`Week of ${dlabel(wk[i])}: ${fmt(vals[i])} — click to show this week`,off:U.x.week!=null&&U.x.week!==wk[i]});
 const GN=g=>g[0]+g.slice(1).toLowerCase();
 // the active filters, as chips under the bar: click one to drop it
