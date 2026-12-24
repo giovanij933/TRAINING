@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-gQbW3NjseXxUNUFjQomUJSu9W22+VqtbifbamDoVYQA='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-BfAi43j+OwRN6nqF/+chp6SNwFhnA7FzH2t0wDmDCOA='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -607,20 +607,24 @@ const LOGC=[{label:'Time (local)',get:e=>e.at,type:'time'},{label:'Exercise',get
   {label:'Dist',get:e=>e.type==='C'?e.dist:null,type:'num'},{label:'Time',get:e=>e.type==='C'?e.mins:null,type:'num',unit:'min'},{label:'RPE',get:e=>e.rpe,type:'num'},
   {label:'Perf',get:e=>perf(e),type:'num'},{label:'Δ vs last',get:e=>e.d,type:'num',unit:'%'},null];
 function table(T){
-  const F=UI.filter('log',LOGC,()=>{U.page=0;render()}),rows=F.apply([...T].reverse()),pages=Math.max(1,Math.ceil(rows.length/PAGE)),na='<span class="dim">—</span>';
-  U.page=Math.min(Math.max(U.page,0),pages-1);
-  const body=rows.slice(U.page*PAGE,(U.page+1)*PAGE).map(e=>{const c=e.type==='C';return `<tr>
-   <td>${tfmt(e.at)}</td><td class="lm"><b>${esc(e.ex)}</b>${e.pr?'<span class="pr">PR</span>':''}</td><td class="dim">${TYPES[e.type]}</td>
+  const F=UI.filter('log',LOGC,()=>{U.page=0;render()}),rows=F.apply([...T].reverse()),na='<span class="dim">—</span>';
+  U.page=Math.max(U.page,0);
+  // newest first, a header for each day with what it held, and "Show 20 more" (UI.filter(…).list)
+  const L=F.list(rows,{at:e=>e.at,cols:12,shown:(U.page+1)*PAGE,step:PAGE,more:'data-a="pn"',
+   day:D=>{const v=D.reduce((s,e)=>s+vol(e),0),km=D.reduce((s,e)=>s+(e.type==='C'?+e.dist||0:0),0);
+    return [`${D.length} exercise${D.length===1?'':'s'}`,v>0&&`${n0(v)} ${S.wu}`,km>0&&`${+km.toFixed(1)} ${S.du}`].filter(Boolean).join(' · ')},
+   row:(e,d)=>{const c=e.type==='C';return `<tr>
+   <td>${d?UI.tm(e.at):tfmt(e.at)}</td><td class="lm"><b>${esc(e.ex)}</b>${e.pr?'<span class="pr">PR</span>':''}</td><td class="dim">${TYPES[e.type]}</td>
    <td class="r">${c?na:e.sets}</td><td class="r">${c?na:e.reps+(e.type==='S'?'s':'')}</td><td class="r">${e.type==='W'?n1(e.load)+' '+S.wu:na}</td>
    <td class="r">${c?+e.dist.toFixed(2)+' '+S.du:na}</td><td>${c?dur(e.mins*60):na}</td><td class="r">${e.rpe??na}</td>
    <td class="r">${perfT(e)}</td>
    <td class="r lk">${e.d==null?`<span class="dim">${e.base?'Base':'—'}</span>`:`<b class="${cls(e.d)}">${pc(e.d,1)}</b>`}</td>
-   <td class="lp">${tfmt(e.at)} · ${c?`${+e.dist.toFixed(2)} ${S.du} · ${dur(e.mins*60)}`:`${e.sets} × ${e.reps}${e.type==='S'?'s':''}${e.type==='W'?` @ ${n1(e.load)} ${S.wu}`:''}`}${e.rpe!=null?` · RPE ${e.rpe}`:''}</td>
-   <td class="r la">${e.note?`<span class="amb" title="${esc(e.note)}">*</span> `:''}<button class="ui-open" data-a="edit" data-v="${e.id}" aria-label="Edit ${esc(e.ex)}, ${tfmt(e.at)}"></button></td></tr>`}).join('');
+   <td class="lp">${UI.segs([d?UI.tm(e.at):tfmt(e.at),...(c?[`${+e.dist.toFixed(2)} ${S.du}`,dur(e.mins*60)]:[`${e.sets} × ${e.reps}${e.type==='S'?'s':''}${e.type==='W'?` @ ${n1(e.load)} ${S.wu}`:''}`]),e.rpe!=null&&`RPE ${e.rpe}`])}</td>
+   <td class="r la">${e.note?`<span class="amb" title="${esc(e.note)}">*</span> `:''}<button class="ui-open" data-a="edit" data-v="${e.id}" aria-label="Edit ${esc(e.ex)}, ${tfmt(e.at)}"></button></td></tr>`}});
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th class="r">${F.th(3)}</th><th class="r">${F.th(4)}</th><th class="r">${F.th(5)}</th><th class="r">${F.th(6)}</th><th>${F.th(7)}</th><th class="r">${F.th(8)}</th><th class="r">${F.th(9)}</th><th class="r">${F.th(10)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
-  <tbody>${body||'<tr><td colspan="12" class="dim">No entries in this view_</td></tr>'}</tbody></table></div>
-  <div class="calf"><div><button data-a="pp" aria-label="Previous page">&lt;</button> Page <b>${U.page+1}</b> of ${pages} <button data-a="pn" aria-label="Next page">&gt;</button></div><span class="dim">${rows.length} record${rows.length===1?'':'s'}${F.clear()}</span></div></div>`;
+  ${L.body||'<tbody><tr><td colspan="12" class="dim">No entries in this view_</td></tr></tbody>'}</table></div>
+  ${L.foot}</div>`;
 }
 
 /* ---------- training metrics (what Strong / Hevy / Fitbod track) ---------- */
@@ -1481,7 +1485,7 @@ const ACT={
   fdel:v=>{dlg.close();ACT.del(v)},
   del:v=>{const i=S.log.findIndex(t=>t.id===v);if(i<0)return;const[t]=S.log.splice(i,1);save();render();
     UI.undo(`${t.ex||t.exercise||'Entry'} deleted`,()=>{S.log.splice(Math.min(i,S.log.length),0,t);save();render()})},
-  pp:()=>{U.page--;render()},pn:()=>{U.page++;render()}
+  pn:()=>{U.page++;render()}   // Show more: 20 more rows of the log
 };
 function shift(k){const d=new Date(U.month.y,U.month.m+k,1);U.month={y:d.getFullYear(),m:d.getMonth()};render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a]){if(!dlg.open)opener=b;ACT[b.dataset.a](b.dataset.v)}});
