@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-H2tSHXFw4OJUKe9zz+fvvvGny2gFfwBhS2SV8vZj7Rc='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-kbATYfWDNAONqzZYP7/3Xt4KUu+tsfUQcFpseedd1Fw='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -619,7 +619,7 @@ function table(T){
    <td class="r">${perfT(e)}</td>
    <td class="r lk">${e.d==null?`<span class="dim">${e.base?'Base':'—'}</span>`:`<b class="${cls(e.d)}">${pc(e.d,1)}</b>`}</td>
    <td class="lp">${UI.segs([d?UI.tm(e.at):tfmt(e.at),...(c?[`${+e.dist.toFixed(2)} ${S.du}`,dur(e.mins*60)]:[`${e.sets} × ${e.reps}${e.type==='S'?'s':''}${e.type==='W'?` @ ${n1(e.load)} ${S.wu}`:''}`]),e.rpe!=null&&`RPE ${e.rpe}`])}</td>
-   <td class="r la">${e.note?`<span class="amb" title="${esc(e.note)}">*</span> `:''}<button type="button" class="ui-lgdel" data-a="del" data-v="${e.id}" hidden>Delete</button><button class="ui-open" data-a="edit" data-v="${e.id}" aria-label="Edit ${esc(e.ex)}, ${tfmt(e.at)}"></button></td></tr>`}});
+   <td class="r la">${e.note?`<span class="amb" title="${esc(e.note)}">*</span> `:''}<button type="button" class="ui-lgagain" data-a="again" data-v="${e.id}" hidden>Log again</button><button type="button" class="ui-lgdel" data-a="del" data-v="${e.id}" hidden>Delete</button><button class="ui-open" data-a="edit" data-v="${e.id}" aria-label="Edit ${esc(e.ex)}, ${tfmt(e.at)}"></button></td></tr>`}});
   U.page=L.page;   // the page shown, kept within the pages there are
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th class="r">${F.th(3)}</th><th class="r">${F.th(4)}</th><th class="r">${F.th(5)}</th><th class="r">${F.th(6)}</th><th>${F.th(7)}</th><th class="r">${F.th(8)}</th><th class="r">${F.th(9)}</th><th class="r">${F.th(10)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
@@ -768,17 +768,18 @@ ${table(T)}
 }
 
 /* ---------- dialogs ---------- */
-function entryForm(t){
-  const d=t||{ex:'',type:'W',at:Date.now(),sets:3,reps:5,load:'',dist:'',mins:'',rpe:'',note:''};
+function entryForm(t,from){
+  // "Log again" (from): the exercise and what was done (sets, reps, load; distance, time), now; its RPE is this one's
+  const d=t||(from?{ex:from.ex,type:from.type,at:Date.now(),sets:from.sets,reps:from.reps,load:from.load,dist:from.dist,mins:from.mins,rpe:'',note:''}:{ex:'',type:'W',at:Date.now(),sets:3,reps:5,load:'',dist:'',mins:'',rpe:'',note:''});
   const names=[...new Set([...S.log.map(x=>x.ex.trim()),...PRESET])];
   dlg.innerHTML=`<form id="tf"><h3>${t?'Edit':'New'} entry</h3>
   <div class="fgrid">
    <label>Exercise<input name="ex" list="exs" required autocomplete="off" placeholder="Back Squat" value="${esc(d.ex)}"></label>
    <label>Type<select name="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}"${k===d.type?' selected':''}>${v}</option>`).join('')}</select></label>
    <label>When<input name="when" type="datetime-local" required value="${dtl(d.at).slice(0,16)}"></label>
-   <label>RPE (1–10)<input name="rpe" type="number" min="1" max="10" step="0.5" value="${d.rpe??''}"></label>
-   <label data-t="WBS"><span id="lsets">Sets</span><input name="sets" type="number" min="1" step="1" value="${d.sets||''}"></label>
-   <label data-t="WBS"><span id="lreps">Reps per set</span><input name="reps" type="number" min="1" step="1" value="${d.reps||''}"></label>
+   <label>RPE (1–10)<input name="rpe" type="text" inputmode="decimal" autocomplete="off" min="1" max="10" step="0.5" value="${d.rpe??''}"></label>
+   <label data-t="WBS"><span id="lsets">Sets</span><input name="sets" type="number" inputmode="numeric" min="1" step="1" value="${d.sets||''}"></label>
+   <label data-t="WBS"><span id="lreps">Reps per set</span><input name="reps" type="number" inputmode="numeric" min="1" step="1" value="${d.reps||''}"></label>
    <label data-t="W">Load (${S.wu})<input name="load" inputmode="decimal" autocomplete="off" value="${d.type==='W'?d.load:''}"></label>
    <label data-t="C">Distance (${S.du})<input name="dist" inputmode="decimal" autocomplete="off" value="${d.dist||''}"></label>
    <label data-t="C">Time (mm:ss)<input name="mins" inputmode="numeric" placeholder="27:30" value="${d.mins?fm(d.mins):''}"></label>
@@ -1147,7 +1148,7 @@ function finishView(){
   dlg.innerHTML=`<form id="ff"><h3>${DN(R.day)} day done · ${fm((Date.now()-R.start)/60000)}</h3>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="sm" style="min-width:0"><tbody>${E.map(e=>`<tr><td>${esc(e.ex)}</td><td class="r">${e.type==='C'?`${n1(e.dist)} ${S.du} · ${fm(e.mins)}`:`${e.sets}×${e.reps}${e.type==='W'?` @ ${n1(e.load)} ${S.wu}`:e.type==='S'?'s':''}`}</td></tr>`).join('')||'<tr><td class="dim">Nothing logged yet_</td></tr>'}</tbody></table></div>
   <p class="dim" style="margin:10px 0">${sets} sets${tv?` · ${n0(tv)} ${S.wu} volume`:''}</p>
-  <div class="fgrid"><label>Session RPE (1–10)<input name="rpe" type="number" min="1" max="10" step="0.5"></label></div>
+  <div class="fgrid"><label>Session RPE (1–10)<input name="rpe" type="text" inputmode="decimal" autocomplete="off" min="1" max="10" step="0.5"></label></div>
   <label>Note<textarea name="note" rows="3" placeholder="Sleep. Energy. What moved well."></textarea></label>
   <div class="fa2"><button type="button" class="ghost" id="bk">‹ Back</button><button class="pri"${E.length?'':' disabled'}>Save</button></div></form>`;
   $('#bk').onclick=()=>{R.fin=false;keepRun();draw()};
@@ -1483,6 +1484,7 @@ const ACT={
   xclr:k=>{if(k==='stat'||k==='ex'||k==='range')U[k]='all';else delete U.x[k];U.page=0;render()},
   xall:()=>{U.stat='all';U.ex='all';U.x={};if(/^\d{4}-/.test(U.range))U.range='all';U.page=0;render()},
   edit:v=>entryForm(S.log.find(t=>t.id===v)),
+  again:v=>{const t=S.log.find(x=>x.id===v);if(t)entryForm(null,t)},   // a row swiped right, or its menu (ui.js): a new entry like that one
   // a delete happens at once and can be taken back from the toast (the entry goes back where it was)
   fdel:v=>{dlg.close();ACT.del(v)},
   del:v=>{const i=S.log.findIndex(t=>t.id===v);if(i<0)return;const[t]=S.log.splice(i,1);save();render();
