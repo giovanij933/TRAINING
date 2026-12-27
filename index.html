@@ -238,7 +238,9 @@ dialog.ss .cue em{font-size:36px;font-weight:300}
 dialog.ss .clock{font-size:48px;font-weight:300;letter-spacing:.02em;margin:0 0 6px;font-variant-numeric:tabular-nums;transition:color .3s}
 dialog.ss .gp{font-size:15px;line-height:1.6;max-width:32ch;margin:0 auto 12px;color:var(--text-primary);transition:opacity .3s}
 dialog.ss p.c{font-size:12px;margin:0 0 8px}
-@media(min-width:700px){dialog.ss{inset:0;margin:auto;width:min(620px,calc(100% - 48px));height:min(900px,calc(100% - 48px));border:1px solid var(--line2)}}
+/* a session is a card on a tablet or a computer, and the whole screen on a phone either way up: a phone on its side
+   (390 px tall) had it in a 342 px card */
+@media(min-width:700px) and (min-height:600px){dialog.ss{inset:0;margin:auto;width:min(620px,calc(100% - 48px));height:min(900px,calc(100% - 48px));border:1px solid var(--line2)}}
 @media(prefers-reduced-motion:reduce){dialog.ss,dialog.ss>*{animation:none!important}}
 /* choices in a session read as a list, like the live workout's exercises: a dot (a box when you can pick several),
    the name, a detail on the right. Short sets of options are one segmented bar. */
