@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-44qbtGmOugJ5SwWO01e/zdKD5on1QYz8kbbollJGCTc='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-aaTqdZztWwBdT3h+LE6v/TgYv1QqALY6mh8RkC6kegk='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -396,9 +396,9 @@ const dlabel=s=>FMT.dmy.format(pd(s));
 const tfmt=ms=>FMT.dt.format(ms);
 const n1=v=>FMT.n1.format(+v);
 const n0=v=>FMT.n0.format(Math.round(v));
-const pc=(v,plus)=>{const a=Math.abs(v).toFixed(1);return (a==='0.0'?'':v<0?'-':plus?'+':'')+a+'%'};
+const pc=(v,plus)=>{const a=Math.abs(v).toFixed(1);return (a==='0.0'?'':v<0?'−':plus?'+':'')+a+'%'};
 const cls=v=>v>0?'pos':v<0?'neg':'dim';
-const dur=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}h ${m}m`:m?`${m}m ${x}s`:`${x}s`};
+const dur=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+'h'+(m?` ${m}m`:''):m?m+'m'+(x?` ${x}s`:''):x+'s'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const exk=s=>String(s).trim().toLowerCase();
 // minutes from "27:30", "1:02:15", "27.5" or "27,5" (a decimal comma); and back to m:ss
@@ -545,7 +545,7 @@ function bodyHTML(t){
   const rd=rdy(today);
   return `<section class="g g21">
  <div class="card"><div class="rowh"><div><p class="h">Bodyweight</p><div class="k">From your morning check-in${W30.length>1?` · last ${W30.length}`:''}</div><div class="big">${last?`${n1(last.w)} ${S.wu}`:'—'}</div></div>
-  <div class="eqs">${kv('7-day avg',w7?n1(w7):'—')}${kv('Change',old&&w7?`<span>${w7-old>0?'+':''}${n1(w7-old)}</span>`:'—')}${kv(t.mainName?esc(t.mainName)+' ÷ BW':'Lift ÷ BW',main&&last?(main/last.w).toFixed(2)+'×':'—')}</div></div>
+  <div class="eqs">${kv('7-day avg',w7?n1(w7):'—')}${kv('Change',old&&w7?`<span>${(v=>(v>0?'+':v<0?'−':'')+n1(Math.abs(v)))(Math.round((w7-old)*10)/10)}</span>`:'—')}${kv(t.mainName?esc(t.mainName)+' ÷ BW':'Lift ÷ BW',main&&last?(main/last.w).toFixed(2)+'×':'—')}</div></div>
   ${W30.length>1?(()=>{const lo=Math.min(...W30.map(x=>x.w))*.99;return line(W30.map(x=>r2(x.w-lo)),'cg',i=>({title:`${dlabel(W30[i].d)}: ${n1(W30[i].w)} ${S.wu}`}))})():'<div class="nd">Add your weight at check-in</div>'}</div>
  <div class="card"><p class="h">Recovery</p><div class="k">Today's check-in</div><div class="big ${rd[1]>0?'pos':rd[1]<0?'neg':''}">${today?`${today.sleep} h sleep`:'—'}</div>
   ${ev('Readiness',rd[0],rd[1])}
@@ -1386,7 +1386,7 @@ function rvKind(E){
 function review(day){
   const A=scored().filter(rvIn),T=A.filter(e=>e.day===day),D={};A.forEach(e=>(D[e.day]??=[]).push(e));
   const pl=(k,w,p=w+'s')=>`${k} ${k===1?w:p}`,hm=ms=>new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-  const mn=m=>{m=Math.round(m);return m>=60?`${Math.floor(m/60)} h ${m%60} min`:m+' min'},avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const mn=m=>{m=Math.round(m);return m>=60?Math.floor(m/60)+' h'+(m%60?` ${m%60} min`:''):m+' min'},avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
   const gap=(a,b)=>Math.round((pd(b)-pd(a))/864e5),list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
   const dl=s=>pd(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),nm=a=>list([...new Set(a.map(e=>esc(e.ex)))]),chg=v=>`<b class="${cls(v)}">${pc(v,1)}</b>`;
   const sec=(h,b)=>b?`<section class="rv"><h4>${h}</h4>${b}</section>`:'',ul=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
