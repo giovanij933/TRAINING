@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-QFNuYZNakATeQnP3yA0NRpEdDC8Z2OUmSiMJzNCK060='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-44qbtGmOugJ5SwWO01e/zdKD5on1QYz8kbbollJGCTc='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -425,7 +425,7 @@ const perfT=e=>{const p=perf(e);return e.type==='C'?(p?`${p.toFixed(2)} ${S.du}/
 let S=load(),RD='';   // RD: the day the dashboard was last drawn for
 const U={ex:'all',stat:'all',range:'all',page:0,month:null,x:{}};   // x: cross-filters set by clicking a card (grp, mus, week)
 function load(){
-  const us=/-US$/.test(navigator.language||''),d={log:[],notes:{},wu:us?'lb':'kg',du:us?'mi':'km',goal:4};
+  const us=/-US\b/.test(navigator.language||''),d={log:[],notes:{},wu:us?'lb':'kg',du:us?'mi':'km',goal:4};
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.log))return fix(s,d)}catch(e){}
   return d;
 }
@@ -1466,7 +1466,7 @@ function reviewForm(day){
   const D=rvDays();if(!D.length)return toast('No workouts to review yet');
   day=D.includes(day)?day:rvDefault();const i=D.indexOf(day);
   dlg.classList.add('rvd');dlg.addEventListener('close',()=>dlg.classList.remove('rvd'),{once:true});
-  dlg.innerHTML=`<div class="rvh"><h3>Daily review · ${dlabel(day)}</h3>
+  dlg.innerHTML=`<div class="rvh"><h3>Daily review · <span class="ui-nb">${dlabel(day)}</span></h3>
     <button type="button" data-a="rvgo" data-v="${D[i-1]||''}" ${i>0?'':'disabled'} aria-label="Previous training day">&lt;</button><button type="button" data-a="rvgo" data-v="${D[i+1]||''}" ${i<D.length-1?'':'disabled'} aria-label="Next training day">&gt;</button></div>
     <div id="rvb">${review(day)}</div>
     <div class="fa2"><span><button type="button" data-a="rvcopy">Copy</button></span><button type="button" data-a="rvnote" data-v="${day}">Write notes</button><button type="button" class="pri" data-a="x">Done</button></div>`;
@@ -1630,7 +1630,9 @@ function heroToday(){
 // a draw in the same run of code as a dialog's close() (a form's Save) is made right after the next frame, the
 // frame that shows the form leaving (UI.held, ARCHITECTURE.md 2b)
 {const r0=render;render=function(...a){if(UI.held?.(()=>render.apply(this,a),r0))return;r0.apply(this,a);UI.animate($('#app'));UI.animate($('#top'),{onDone:l=>toast(`${l.join(' + ')} goal met ✓`)})};UI.animate($('#top'));UI.animate($('#app'))}
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// at once if the page has loaded: this script waits for the database, so with a year of data it starts after the page's load
+// event, and the worker that makes the app open offline was never registered on a new device
+if('serviceWorker' in navigator){const sw=()=>navigator.serviceWorker.register('sw.js').catch(()=>{});document.readyState==='complete'?sw():addEventListener('load',sw)}
 </script>
 </body>
 </html>
