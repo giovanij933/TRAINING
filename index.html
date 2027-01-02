@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-aaTqdZztWwBdT3h+LE6v/TgYv1QqALY6mh8RkC6kegk='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-0zyzmArbo0ArZzKwMw5dEMwDSmSfspZ6e5QcsLcue0o='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -38,7 +38,7 @@ button:hover,select:hover{border-color:var(--accent);color:var(--accent-text)}
 .pos{color:var(--success-text)}.neg{color:var(--error-text)}.dim{color:var(--dim)}.amb{color:var(--warning-text)}
 .bgp{background:var(--green)}.bga{background:var(--accent)}.bgn{background:var(--red)}.bgd{background:var(--line2)}.bgm{background:var(--dim)}
 .r{text-align:right}
-.pr{color:var(--success-text);border:1px solid var(--success-line);font-size:10px;padding:0 4px;margin-left:6px}
+.pr{color:var(--success-text);border:1px solid var(--success-line);border-radius:999px;font-size:10px;font-weight:600;padding:1px 6px;margin-left:6px}
 
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .brand{font-weight:600;font-size:15px;letter-spacing:.06em}
@@ -268,9 +268,10 @@ dialog.ss .prw{display:flex;align-items:center;gap:6px;padding:10px 4px;border-b
 dialog.ss .prw>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 dialog.ss .prw b{font-size:13px;font-weight:500}
 dialog.ss .prw small{font-size:11px;color:var(--dim);overflow-wrap:anywhere}
-dialog.ss .prw button{flex:none;padding:7px 9px;font-size:10px;letter-spacing:.05em;background:none}
+dialog.ss .prw button{position:relative;flex:none;padding:7px 9px;font-size:10px;letter-spacing:.05em;background:none}
+dialog.ss .prw>button::after{content:'';position:absolute;inset:-6px 0}
 dialog.ss .prw button:hover{border-color:var(--accent);color:var(--accent-text)}
-dialog.ss .pa{align-self:flex-start;margin:4px 0 14px;font-size:12px}
+dialog.ss .pa{display:block;width:100%;min-height:44px;margin:10px 0 20px;border-radius:var(--g-r2);background:var(--g-in);font-size:15px;font-weight:500;text-decoration:none}
 dialog.ss .skd{margin:0 0 16px}dialog.ss .skd summary{cursor:pointer;font-size:12px;color:var(--dim);padding:6px 0}
 dialog.ss .skd summary:focus-visible,dialog.ss .pa:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
 h1.brand{margin:0}
@@ -393,6 +394,8 @@ const dtl=ms=>{const d=new Date(ms);return `${ymd(d)}T${pad(d.getHours())}:${pad
 const FMT={dmy:new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'}),dt:new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),
   n0:new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),n1:new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),n2:new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
 const dlabel=s=>FMT.dmy.format(pd(s));
+// "Dec 27": the year only where the day could be taken for another year's
+const dnear=s=>{const n=(pd(ymd(new Date()))-pd(s))/864e5;return n>-1&&n<300?pd(s).toLocaleDateString('en-US',{month:'short',day:'numeric'}):dlabel(s)};
 const tfmt=ms=>FMT.dt.format(ms);
 const n1=v=>FMT.n1.format(+v);
 const n0=v=>FMT.n0.format(Math.round(v));
@@ -546,7 +549,7 @@ function bodyHTML(t){
   return `<section class="g g21">
  <div class="card"><div class="rowh"><div><p class="h">Bodyweight</p><div class="k">From your morning check-in${W30.length>1?` · last ${W30.length}`:''}</div><div class="big">${last?`${n1(last.w)} ${S.wu}`:'—'}</div></div>
   <div class="eqs">${kv('7-day avg',w7?n1(w7):'—')}${kv('Change',old&&w7?`<span>${(v=>(v>0?'+':v<0?'−':'')+n1(Math.abs(v)))(Math.round((w7-old)*10)/10)}</span>`:'—')}${kv(t.mainName?esc(t.mainName)+' ÷ BW':'Lift ÷ BW',main&&last?(main/last.w).toFixed(2)+'×':'—')}</div></div>
-  ${W30.length>1?(()=>{const lo=Math.min(...W30.map(x=>x.w))*.99;return line(W30.map(x=>r2(x.w-lo)),'cg',i=>({title:`${dlabel(W30[i].d)}: ${n1(W30[i].w)} ${S.wu}`}))})():'<div class="nd">Add your weight at check-in</div>'}</div>
+  ${W30.length>1?(()=>{const lo=Math.min(...W30.map(x=>x.w))*.99;return line(W30.map(x=>r2(x.w-lo)),'cg',i=>({title:`${dlabel(W30[i].d)}: ${n1(W30[i].w)} ${S.wu}`}))})():`<div class="nd">${W30.length?'One weigh-in so far':'Add your weight at check-in'}</div>`}</div>
  <div class="card"><p class="h">Recovery</p><div class="k">Today's check-in</div><div class="big ${rd[1]>0?'pos':rd[1]<0?'neg':''}">${today?`${today.sleep} h sleep`:'—'}</div>
   ${ev('Readiness',rd[0],rd[1])}
   ${ev('Sleep quality',today?CQ[today.q]:'—',today?(today.q>=4?1:today.q<=2?-1:0):0)}
@@ -779,13 +782,13 @@ ${bodyHTML(t)}
  <div class="card"><div class="rowh"><div><p class="h">Strength trend</p><div class="k">${t.mainName?esc(t.mainName)+' · estimated 1RM / best set':'Your main lift'}</div><div class="big">${t.mainSeries.length?n1(t.mainSeries.at(-1)):'—'}</div></div>
   <div class="eqs">${kv('First',t.mainSeries.length?n1(t.mainSeries[0]):'—')}${kv('Best',t.mainSeries.length?n1(Math.max(...t.mainSeries)):'—')}${kv('Change',t.mainSeries.length>1?`<span class="${cls(t.mainSeries.at(-1)-t.mainSeries[0])}">${pc((t.mainSeries.at(-1)-t.mainSeries[0])/t.mainSeries[0]*100,1)}</span>`:'—')}</div></div>
   ${(()=>{const lo=Math.min(...t.mainSeries,Infinity)*.97;return line(t.mainSeries.map(v=>r2(v-lo)),'cg',dayAt(t.mainDays,t.mainSeries,v=>n1(v)))})()}</div>
- <div class="card"><p class="h">Weekly volume</p><div class="k">Last 8 weeks · ${S.wu}</div><div class="big">${n0(tk.wkVol)}</div>${bars(tk.weeksVol,0,weekAt(tk.wkKeys,tk.weeksVol,v=>`${n0(v)} ${S.wu}`))}</div>
+ <div class="card"><p class="h">Weekly volume</p><div class="k">Last 8 weeks</div><div class="big">${n0(tk.wkVol)} ${S.wu} <span class="mu">this week</span></div>${bars(tk.weeksVol,0,weekAt(tk.wkKeys,tk.weeksVol,v=>`${n0(v)} ${S.wu}`))}</div>
 </section>
 <section class="g g3">
  <div class="card"><p class="h">Personal bests</p><div class="k">Best estimated 1RM per lift</div>
-  ${t.pbs.length?t.pbs.map(e=>`<div class="ev pick${xon('ex:'+exk(e.ex))?' on':''}"${xa('ex:'+exk(e.ex))}><span>${esc(e.ex)}</span><b>${n1(e.perf)} ${S.wu} <span class="dim">· ${dlabel(e.day)}</span></b></div>`).join(''):ND}</div>
- <div class="card"><p class="h">Daily volume</p><div class="k">Weight × reps per training day</div><div class="big">${n0(s.tv)} ${S.wu}</div>${bars(s.vol,0,dayAt(s.dk,s.vol,v=>`${n0(v)} ${S.wu}`))}</div>
- <div class="card"><p class="h">Workouts per week</p><div class="k">Last 8 weeks · goal ${S.goal}</div><div class="big ${tk.wkDays>=S.goal?'pos':''}">${tk.wkDays}</div>${bars(tk.weeksDays,0,weekAt(tk.wkKeys,tk.weeksDays,v=>`${v} workout${v===1?'':'s'}`))}</div>
+  ${t.pbs.length?t.pbs.map(e=>`<div class="ev pick${xon('ex:'+exk(e.ex))?' on':''}"${xa('ex:'+exk(e.ex))}><span>${esc(e.ex)}</span><b>${n1(e.perf)} ${S.wu} <span class="dim">· ${dnear(e.day)}</span></b></div>`).join(''):ND}</div>
+ <div class="card"><p class="h">Daily volume</p><div class="k">Weight × reps in total, day by day</div><div class="big">${n0(s.tv)} ${S.wu}</div>${bars(s.vol,0,dayAt(s.dk,s.vol,v=>`${n0(v)} ${S.wu}`))}</div>
+ <div class="card"><p class="h">Workouts per week</p><div class="k">Last 8 weeks · goal ${S.goal}</div><div class="big ${tk.wkDays>=S.goal?'pos':''}">${tk.wkDays} <span class="mu">this week</span></div>${bars(tk.weeksDays,0,weekAt(tk.wkKeys,tk.weeksDays,v=>`${v} workout${v===1?'':'s'}`))}</div>
 </section>
 ${table(T)}
 <footer><p>Perf = estimated 1RM (weighted) · reps per set (bodyweight) · speed (cardio) · hold (stretch). &Delta; = change in Perf vs the previous day you trained that exercise; the first day is the baseline. Cardio target = 150 min a week (WHO guideline).</p></footer>`);
@@ -896,7 +899,7 @@ const unit=x=>x.type==='W'?' '+S.wu:'';
 function lastTxt(ex){
   const k=exk(ex),E=S.log.filter(e=>exk(e.ex)===k);if(!E.length)return 'First time — sets you log become the baseline';
   const day=E.reduce((a,e)=>{const d=ymd(new Date(e.at));return d>a?d:a},''),D=E.filter(e=>ymd(new Date(e.at))===day).sort((a,b)=>a.at-b.at);
-  return `Last (${dlabel(day)}): `+D.map(e=>e.type==='C'?cxT(e):`${e.sets}×${e.reps}${e.type==='W'?` @ ${n1(e.load)} ${S.wu}`:e.type==='S'?'s':''}`).join(' · ');
+  return `Last (${dnear(day)}): `+D.map(e=>e.type==='C'?cxT(e):`${e.sets}×${e.reps}${e.type==='W'?`\u00a0@\u00a0${n1(e.load)}\u00a0${S.wu}`:e.type==='S'?'s':''}`).join(' · ');
 }
 // the load step for − and +: the jump people make most (two small plates)
 const LS=()=>S.wu==='kg'?2.5:5;
@@ -964,10 +967,10 @@ function plan(D){
   return P;
 }
 // TODAY's plan card shows the workout START would generate (nextDay + plan), so the two always agree.
-// Names go in one line of at most 64 characters: up to three, then "+ N more".
+// Names go in at most 48 characters, two lines beside the picture on a phone: up to three, then "+ N more".
 function brief(L,pre=''){
-  const s=k=>pre+L.slice(0,k).join(' · ')+(L.length>k?` + ${L.length-k} more`:'');let k=Math.min(3,L.length);
-  while(k>1&&s(k).length>64)k--;const t=s(k);return t.length>64?t.slice(0,63)+'…':t;
+  const s=k=>pre+L.slice(0,k).join(', ')+(L.length>k?` + ${L.length-k} more`:'');let k=Math.min(3,L.length);
+  while(k>1&&s(k).length>48)k--;const t=s(k);return t.length>64?t.slice(0,63)+'…':t;
 }
 function planRows(){
   // a workout under way (or finished and not saved yet) is TODAY's row, with its clock: START brings it back
@@ -1007,7 +1010,7 @@ function startForm(){
     $('#pt').textContent=`${DN(D)} day · ${pl.length} exercise${pl.length===1?'':'s'}`;
     $('#pw').textContent=[D===nx.day?(nx.on?`Next after ${ago(nx.on)}'s ${DN(nx.after)}`:'First session · the cycle starts with Push'):`You picked ${DN(D)} · up next was ${DN(nx.day)}`,
       D==='STRETCH'?'one hold per area':lifts&&st?`${lifts} ${D==='CARDIO'?'cardio':'lifts'} + ${st} stretch${st===1?'':'es'}`:''].filter(Boolean).join(' · ');
-    $('#pl').innerHTML=pl.length?pl.map((p,i)=>`<div class="prw">${window.EXG?.mini(p.ex)||''}<div><b>${esc(p.ex)}${window.EXG?.get(p.ex)?`<button type="button" class="exg-ib" data-g="${i}" aria-label="${esc(p.ex)}: the muscles it works and how to do it"><span class="exg-i" aria-hidden="true">i</span></button>`:''}</b><small>${esc(lab(p))} · ${S.log.some(e=>exk(e.ex)===exk(p.ex))?esc(lastTxt(p.ex)):'New to you'}</small></div>
+    $('#pl').innerHTML=pl.length?pl.map((p,i)=>`<div class="prw">${window.EXG?.mini(p.ex)||''}<div><b>${esc(p.ex).replace(/\S+$/,w=>`<span style="white-space:nowrap">${w}${window.EXG?.get(p.ex)?`<button type="button" class="exg-ib" data-g="${i}" aria-label="${esc(p.ex)}: the muscles it works and how to do it"><span class="exg-i" aria-hidden="true">i</span></button>`:''}</span>`)}</b><small>${UI.segs([...esc(lab(p)).split(' · '),S.log.some(e=>exk(e.ex)===exk(p.ex))?UI.nobr(esc(lastTxt(p.ex))):'New to you'])}</small></div>
       ${p.s==null?'':`<button type="button" data-sw="${i}" aria-label="Swap ${esc(p.ex)}">Swap</button>`}<button type="button" data-sk="${i}" aria-label="${p.s==null?'Remove':'Skip'} ${esc(p.ex)}">${p.s==null?'Remove':'Skip'}</button></div>`).join('')
       :'<p class="dim">Nothing left to pick here. Restore a skipped exercise or add one.</p>';
     const G=D==='STRETCH'?Object.entries(STRETCHES):Object.entries(LIB[D]).map(([t,L])=>[t==='S'?'Stretch · cooldown':TYPES[t],L]),on=x=>pl.some(p=>exk(p.ex)===exk(x));
@@ -1077,7 +1080,7 @@ function workView(){
   const x=R.list[R.cur],C=x.type==='C',H=x.type==='S',ns=nextSet(x);
   const tab=(y,i)=>`<div class="xrw"><button type="button" data-x="${i}" class="${i===R.cur?'on':''}${y.sets.length||cms(y)?' dn':''}">${window.EXG?.mini(y.ex)||''}${esc(y.ex)}<em>${y.type==='C'?(cms(y)?fm(cms(y)/60000):'—'):`${y.sets.length} ${y.type==='S'?'hold':'set'}${y.sets.length===1?'':'s'}`}</em></button>${window.EXG?.get(y.ex)?`<button type="button" class="exg-ib" data-g="${i}" aria-label="${esc(y.ex)}: the muscles it works and how to do it"><span class="exg-i" aria-hidden="true">i</span></button>`:''}</div>`;
   dlg.innerHTML=`<div><h3>${DN(R.day)} day <span class="dim" id="wt"></span></h3>
-  <div class="wx"><p class="h">${window.EXG?.get(x.ex)?`<button type="button" class="exg-open" id="xi" aria-label="${esc(x.ex)}: the muscles it works and how to do it">${esc(x.ex)}<span class="exg-i" aria-hidden="true">i</span></button>`:esc(x.ex)}</p>${R.list.length>1?`<em>${R.cur+1} of ${R.list.length}</em>`:''}</div><p class="dim">${lastTxt(x.ex)}</p>
+  <div class="wx"><p class="h">${window.EXG?.get(x.ex)?`<button type="button" class="exg-open" id="xi" aria-label="${esc(x.ex)}: the muscles it works and how to do it">${esc(x.ex)}<span class="exg-i" aria-hidden="true">i</span></button>`:esc(x.ex)}</p>${R.list.length>1?`<em>${R.cur+1} of ${R.list.length}</em>`:''}</div><p class="dim">${UI.dots(esc(lastTxt(x.ex)))}</p>
   ${C?`<div class="bigclk" id="cc"></div>
   <button type="button" class="${x.t0?'':'pri'}" id="cs" style="width:100%;min-height:51px;font-size:17px;font-weight:600">${x.t0?'Pause':cms(x)?'Resume':'Start'}</button>
   <div class="fgrid" style="margin-top:14px"><label>Distance (${S.du})<input id="cd" inputmode="decimal" autocomplete="off" value="${esc(x.dist)}"></label>${x.t0?'':`<label>Time (mm:ss)<input id="ct" inputmode="numeric" autocomplete="off" placeholder="27:30" value="${cms(x)?fm(cms(x)/6e4):''}"></label>`}</div>
@@ -1134,7 +1137,7 @@ function guide(name,type){
   d.innerHTML=`<h3 id="gdt">${esc(name)}</h3>${EXG.html(name,type||xtype(name))}
   <div class="fa2"><button type="button" class="pri" data-gx style="flex:1">Done</button></div>`;
   d.onclick=e=>{if(e.target===d||e.target.closest('[data-gx]'))d.close()};
-  d.showModal();d.querySelector('[data-gx]').focus();
+  UI.openAt(d);
 }
 function restView(){
   const x=R.list[R.cur];
@@ -1245,7 +1248,7 @@ function asPlanned(){
   sheet();dlg.showModal();
 }
 function noteForm(day){
-  dlg.innerHTML=`<form id="nf"><h3>Notes · ${dlabel(day)}</h3><textarea name="n" rows="10" placeholder="Sleep. Energy. What moved well. What to change.">${esc(S.notes[day]||'')}</textarea>
+  dlg.innerHTML=`<form id="nf"><h3>${UI.rvTitle('Notes',day)}</h3><textarea name="n" rows="10" placeholder="Sleep. Energy. What moved well. What to change.">${esc(S.notes[day]||'')}</textarea>
   <div class="fa2"><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
   $('#nf').addEventListener('submit',ev=>{ev.preventDefault();const v=ev.target.elements.n.value.trim();if(v)S.notes[day]=v;else delete S.notes[day];save();dlg.close();render()});
   dlg.showModal();
@@ -1386,7 +1389,7 @@ function rvKind(E){
 function review(day){
   const A=scored().filter(rvIn),T=A.filter(e=>e.day===day),D={};A.forEach(e=>(D[e.day]??=[]).push(e));
   const pl=(k,w,p=w+'s')=>`${k} ${k===1?w:p}`,hm=ms=>new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-  const mn=m=>{m=Math.round(m);return m>=60?Math.floor(m/60)+' h'+(m%60?` ${m%60} min`:''):m+' min'},avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const mn=m=>{m=Math.round(m);return m>=60?Math.floor(m/60)+'h'+(m%60?` ${m%60}m`:''):m+' min'},avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
   const gap=(a,b)=>Math.round((pd(b)-pd(a))/864e5),list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
   const dl=s=>pd(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}),nm=a=>list([...new Set(a.map(e=>esc(e.ex)))]),chg=v=>`<b class="${cls(v)}">${pc(v,1)}</b>`;
   const sec=(h,b)=>b?`<section class="rv"><h4>${h}</h4>${b}</section>`:'',ul=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
@@ -1421,9 +1424,9 @@ function review(day){
   out+=sec('In context',`<p>${c1}</p><p>${c2}</p>`);
   // each exercise in order: what you did, effort, change versus last time, PR and note
   const sx=e=>e.type==='C'?cw(e):e.type==='S'?`${e.sets} × ${e.reps}s hold`:`${e.sets}×${e.reps}${e.type==='W'?` @ ${n1(e.load)} ${S.wu}`:' bodyweight'}`;
-  const dd=e=>e.d==null?(e.base?' · first time logged':''):` · ${e.type==='C'?'speed ':''}${Math.abs(e.d)<.05?'same as last time':chg(e.d)+' vs last time'}`;
-  out+=sec('How it unfolded',`<ol>${T.map(e=>{const tr=[e.type==='W'&&e.reps>1?`est. 1RM ${perfT(e)}`:'',e.note?`<q>${esc(e.note)}</q>`:''].filter(Boolean).join(' · ');
-    return `<li>${hm(e.at)} · <b>${esc(e.ex)}</b> ${sx(e)}${e.rpe>0?` · RPE ${e.rpe}`:''}${dd(e)}${e.pr?'<span class="ui-sr"> ·</span> <span class="pr">PR</span>':''}${tr?`<span class="tr"><span class="ui-sr"> · </span>${tr}</span>`:''}</li>`}).join('')}</ol>`);
+  const dd=e=>e.d==null?(e.base?'first time logged':''):`${e.type==='C'?'speed ':''}${Math.abs(e.d)<.05?'same as last time':chg(e.d)+' vs last time'}`;
+  out+=sec('How it unfolded',`<ol>${T.map(e=>{const tr=[e.type==='W'&&e.reps>1?`est. 1RM ${perfT(e)}`:'',e.note?`<q>${esc(e.note)}</q>`:''].filter(Boolean),P=[hm(e.at),`<b>${esc(e.ex)}</b> ${sx(e)}`,e.rpe>0&&`RPE ${e.rpe}`,dd(e)].filter(Boolean);if(e.pr)P.push(P.pop()+'<span class="ui-sr"> ·</span> <span class="pr">PR</span>');
+    return `<li>${UI.segs(P)}${tr.length?`<span class="tr"><span class="ui-sr"> · </span>${UI.segs(tr)}</span>`:''}</li>`}).join('')}</ol>`);
   // what went well / what to look at
   const PR=T.filter(e=>e.pr),up=T.filter(e=>e.d>0&&!e.pr),dn=T.filter(e=>e.d<0),R=Lf.filter(e=>e.rpe>0),rs=R.reduce((s,e)=>s+e.sets,0),hs=R.filter(e=>e.rpe>=9).reduce((s,e)=>s+e.sets,0);
   const hi=hs>=3&&hs>=rs/2,low=key!=='mins'&&vsL!=null&&vsL<=-20,rmin=R.length?Math.min(...R.map(e=>e.rpe)):0,rmax=R.length?Math.max(...R.map(e=>e.rpe)):0;
@@ -1466,9 +1469,9 @@ function reviewForm(day){
   const D=rvDays();if(!D.length)return toast('No workouts to review yet');
   day=D.includes(day)?day:rvDefault();const i=D.indexOf(day);
   dlg.classList.add('rvd');dlg.addEventListener('close',()=>dlg.classList.remove('rvd'),{once:true});
-  dlg.innerHTML=`<div class="rvh"><h3>Daily review · <span class="ui-nb">${dlabel(day)}</span></h3>
+  dlg.innerHTML=`<div class="rvh"><h3>${UI.rvTitle('Daily review',day)}</h3>
     <button type="button" data-a="rvgo" data-v="${D[i-1]||''}" ${i>0?'':'disabled'} aria-label="Previous training day">&lt;</button><button type="button" data-a="rvgo" data-v="${D[i+1]||''}" ${i<D.length-1?'':'disabled'} aria-label="Next training day">&gt;</button></div>
-    <div id="rvb">${review(day)}</div>
+    <div id="rvb">${UI.nobr(review(day))}</div>
     <div class="fa2"><span><button type="button" data-a="rvcopy">Copy</button></span><button type="button" data-a="rvnote" data-v="${day}">Write notes</button><button type="button" class="pri" data-a="x">Done</button></div>`;
   if(!dlg.open)dlg.showModal();
   dlg.querySelector('#rvb').scrollTop=0;dlg.scrollTop=0;
